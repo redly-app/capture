@@ -1,4 +1,5 @@
 {
+  "root": "example",
   "stack": "web",
   "web": {
     "build": "node -e 0",
