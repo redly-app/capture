@@ -1,0 +1,11 @@
+{
+  "stack": "web",
+  "web": {
+    "build": "node -e 0",
+    "dir": "site",
+    "routes": ["/", "/pricing/"],
+    "discover": [],
+    "viewports": [{ "name": "phone", "w": 390, "h": 844, "scale": 2 }],
+    "themes": ["light"]
+  }
+}

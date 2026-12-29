@@ -1,0 +1,91 @@
+# Generated from packages/capture-action/src/action-yml.ts and config/brand.ts. Do not edit; run
+# `pnpm --filter @kurator/capture-action gen`.
+name: "Redly capture"
+description: "Build the app, capture every screen with the code behind each element, and upload the new images to Redly."
+author: "Redly"
+branding:
+  icon: camera
+  color: orange
+inputs:
+  config:
+    description: "redly.config.json, relative to the working directory."
+    required: false
+    default: "redly.config.json"
+  stack:
+    description: "What to capture: web (the app's routes), storybook (every story of the static build), android (every Compose @Preview, rendered with Roborazzi through Gradle) or ios (every SwiftUI #Preview and UI-test recipe on an iPhone simulator; a macOS runner with Xcode 16 or later). Empty = the stack in redly.config.json (web by default)."
+    required: false
+    default: ""
+  api-url:
+    description: "The Redly app origin the screens go to."
+    required: false
+    default: "https://app.redly.app"
+  audience:
+    description: "Audience of the GitHub OIDC token. Keep the default."
+    required: false
+    default: "https://app.redly.app"
+  token:
+    description: "A ci token, only for runs without GitHub OIDC. On GitHub, give the job `permissions: id-token: write` instead and leave this empty."
+    required: false
+    default: ""
+  upload:
+    description: "Upload the screens (false = capture only, for a dry run)."
+    required: false
+    default: "true"
+  screen:
+    description: "One screen only: its capture key (a route pattern like /orders/[id], an iOS preview or recipe, a Compose preview's name). Empty = every screen."
+    required: false
+    default: ""
+  install-browser:
+    description: "Install Chromium and its system libraries (false when the image has them)."
+    required: false
+    default: "true"
+  working-directory:
+    description: "Where to run, usually the repo root."
+    required: false
+    default: "."
+outputs:
+  run-id:
+    description: "The capture run (cap_...), empty when nothing was uploaded."
+    value: ${{ steps.capture.outputs.run-id }}
+  channel:
+    description: "staging, production or preview."
+    value: ${{ steps.capture.outputs.channel }}
+  screens:
+    description: "Screens captured."
+    value: ${{ steps.capture.outputs.screens }}
+  uploaded-images:
+    description: "Images uploaded (the rest the server had already)."
+    value: ${{ steps.capture.outputs.uploaded-images }}
+  new-screens:
+    description: "Screens seen for the first time."
+    value: ${{ steps.capture.outputs.new-screens }}
+  new-versions:
+    description: "Screens with a new version."
+    value: ${{ steps.capture.outputs.new-versions }}
+  unchanged:
+    description: "Screens identical to their latest version."
+    value: ${{ steps.capture.outputs.unchanged }}
+runs:
+  using: composite
+  steps:
+    - name: Install the capture engine
+      if: inputs.stack != 'android' && inputs.stack != 'ios'
+      shell: bash
+      run: npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH" playwright-core@1.65.0
+    - name: Install Chromium
+      if: inputs.install-browser == 'true' && inputs.stack != 'android' && inputs.stack != 'ios'
+      shell: bash
+      run: npx --yes playwright@1.65.0 install --with-deps --only-shell chromium
+    - name: Capture and upload
+      id: capture
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: node "$GITHUB_ACTION_PATH/dist/action.js"
+      env:
+        KURATOR_INPUT_CONFIG: ${{ inputs.config }}
+        KURATOR_INPUT_STACK: ${{ inputs.stack }}
+        KURATOR_INPUT_API_URL: ${{ inputs.api-url }}
+        KURATOR_INPUT_AUDIENCE: ${{ inputs.audience }}
+        KURATOR_INPUT_TOKEN: ${{ inputs.token }}
+        KURATOR_INPUT_UPLOAD: ${{ inputs.upload }}
+        KURATOR_INPUT_SCREEN: ${{ inputs.screen }}
